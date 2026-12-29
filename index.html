@@ -1,0 +1,2391 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BALL TO COIN (BTC) 3D</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(180deg, #0ea5e9 0%, #38bdf8 48%, #bae6fd 100%);
+            color: #1e293b;
+        }
+
+        #game-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: calc(100% - 60px);
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .hud-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(8px);
+            border: 2px solid #facc15;
+            padding: 8px 16px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 6px 16px rgba(14, 165, 233, 0.25);
+            color: #0f172a;
+        }
+
+        .stat-value {
+            font-size: 1.3rem;
+            font-weight: 900;
+            color: #2563eb;
+            direction: ltr;
+        }
+
+        .coin-value {
+            color: #d97706;
+        }
+
+        .btc-coin-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            vertical-align: middle;
+            filter: drop-shadow(0 2px 3px rgba(180, 83, 9, 0.35));
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            pointer-events: auto;
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid #cbd5e1;
+            color: #0f172a;
+            width: 46px;
+            height: 46px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 12px rgba(15, 23, 42, 0.12);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.92);
+        }
+
+        .overlay-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: calc(100% - 60px);
+            background: radial-gradient(circle at top, rgba(14, 165, 233, 0.35), rgba(224, 242, 254, 0.84));
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            padding: 20px;
+            text-align: center;
+            transition: opacity 0.3s ease;
+            overflow-y: auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #btn-lang-switch {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            background: linear-gradient(135deg, #2563eb, #0284c7);
+            border: 2px solid #e0f2fe;
+            color: #ffffff;
+            padding: 6px 14px;
+            border-radius: 14px;
+            font-size: 0.85rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 5px 12px rgba(2, 132, 199, 0.3);
+            touch-action: manipulation;
+            z-index: 25;
+        }
+
+        html[dir="rtl"] #btn-lang-switch {
+            right: auto;
+            left: 14px;
+        }
+
+        #btn-lang-switch:active {
+            transform: scale(0.94);
+        }
+
+        .game-title {
+            font-size: clamp(2rem, 6.6vw, 3.5rem);
+            font-weight: 900;
+            background: linear-gradient(180deg, #fef08a 0%, #f59e0b 52%, #ea580c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 10px rgba(234, 88, 12, 0.35));
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .subtitle {
+            color: #0f172a;
+            background: rgba(255, 255, 255, 0.82);
+            border: 1.5px solid #bae6fd;
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 0.98rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.12);
+        }
+
+        .btn {
+            border: none;
+            border-radius: 20px;
+            padding: 14px 30px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin: 6px;
+            min-width: 245px;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+            touch-action: manipulation;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #fde047 0%, #f59e0b 65%, #d97706 100%);
+            color: #451a03;
+            border: 2px solid #fef9c3;
+            border-bottom: 4px solid #b45309;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+            color: #0f172a;
+            border: 2px solid #7dd3fc;
+            border-bottom: 4px solid #0284c7;
+        }
+
+        .btn-locked {
+            background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
+            color: #475569;
+            border: 2px solid #94a3b8;
+            border-bottom: 4px solid #64748b;
+            opacity: 0.92;
+            cursor: not-allowed;
+        }
+
+        .btn-locked:active {
+            transform: scale(0.98);
+        }
+
+        .btn-ad-revive {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            color: #ffffff;
+            border-bottom: 4px solid #15803d;
+            animation: pulseGlow 2s infinite;
+        }
+
+        .btn-ad-double {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            color: #451a03;
+            border-bottom: 4px solid #d97706;
+        }
+
+        @keyframes pulseGlow {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+
+        .score-card {
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
+            border-radius: 24px;
+            padding: 18px 26px;
+            margin-bottom: 18px;
+            width: 100%;
+            max-width: 360px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+        }
+
+        .score-item span {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .score-item strong {
+            font-size: 1.6rem;
+            font-weight: 900;
+            color: #0f172a;
+        }
+
+        .round-coins-val {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            direction: ltr;
+        }
+
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 440px;
+            width: 100%;
+            max-height: 295px;
+            overflow-y: auto;
+            padding: 4px;
+            margin: 12px 0 14px;
+            touch-action: pan-y;
+        }
+
+        @media (max-width: 380px) {
+            .shop-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .skin-card {
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 12px 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+            touch-action: manipulation;
+        }
+
+        .skin-card.selected {
+            border-color: #f59e0b;
+            background: #fffbeb;
+            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.28);
+            transform: translateY(-2px);
+        }
+
+        .skin-card.mythic-card {
+            border-color: #fde68a;
+            background: linear-gradient(180deg, #ffffff 0%, #fffbeb 100%);
+        }
+
+        .skin-card.mythic-card.selected {
+            border-color: #f59e0b;
+            background: #fef3c7;
+        }
+
+        .skin-preview {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            box-shadow: inset -4px -4px 10px rgba(0,0,0,0.25), 0 4px 10px rgba(0,0,0,0.15);
+            border: 2px solid rgba(255,255,255,0.85);
+            position: relative;
+        }
+
+        .skin-tier-badge {
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .skin-tier-badge.mythic-badge {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            color: #92400e;
+        }
+
+        .skin-price {
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #d97706;
+            direction: ltr;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .lb-tabs {
+            display: flex;
+            gap: 8px;
+            background: #ffffff;
+            padding: 6px;
+            border-radius: 18px;
+            border: 2px solid #e2e8f0;
+            margin: 10px 0 12px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .lb-tab {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 9px 10px;
+            border-radius: 13px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.2s;
+            touch-action: manipulation;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .lb-tab.active {
+            background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(234, 88, 12, 0.25);
+        }
+
+        .lb-name-bar {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 10px;
+        }
+
+        .lb-name-input {
+            flex: 1;
+            background: #ffffff;
+            border: 2px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 8px 14px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #0f172a;
+            outline: none;
+            user-select: text;
+            -webkit-user-select: text;
+            touch-action: auto;
+        }
+
+        .lb-name-input:focus {
+            border-color: #f59e0b;
+        }
+
+        .lb-save-btn {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #ffffff;
+            border: none;
+            border-radius: 14px;
+            padding: 8px 16px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .lb-list {
+            width: 100%;
+            max-width: 400px;
+            max-height: 255px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding: 2px;
+            touch-action: pan-y;
+        }
+
+        .lb-row {
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.05);
+        }
+
+        .lb-row.is-me {
+            border-color: #f59e0b;
+            background: #fffbeb;
+            box-shadow: 0 6px 14px rgba(245, 158, 11, 0.22);
+        }
+
+        .lb-rank {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: #f1f5f9;
+            font-weight: 900;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #334155;
+            flex-shrink: 0;
+        }
+
+        .lb-row.rank-1 .lb-rank { background: #fef08a; color: #854d0e; }
+        .lb-row.rank-2 .lb-rank { background: #e2e8f0; color: #334155; }
+        .lb-row.rank-3 .lb-rank { background: #fed7aa; color: #9a3412; }
+
+        .lb-player-info {
+            flex: 1;
+            text-align: start;
+            padding: 0 12px;
+            font-weight: 800;
+            font-size: 0.98rem;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .lb-score-badge {
+            font-weight: 900;
+            font-size: 1rem;
+            direction: ltr;
+            color: #0284c7;
+            background: #f8fafc;
+            padding: 4px 10px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .lb-score-badge.coins-mode {
+            color: #d97706;
+        }
+
+        #banner-ad-slot {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background: #0f172a;
+            border-top: 2px solid #f59e0b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            overflow: hidden;
+        }
+
+        .ad-placeholder-box {
+            width: 320px;
+            height: 50px;
+            background: linear-gradient(90deg, #1e293b, #172554);
+            border: 1.5px dashed #38bdf8;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.75rem;
+            color: #f8fafc;
+        }
+
+        #ad-simulation-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.92);
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+            text-align: center;
+            color: #ffffff;
+        }
+
+        .ad-video-box {
+            width: 100%;
+            max-width: 420px;
+            height: 220px;
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            border: 3px solid #38bdf8;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+        }
+
+        .ad-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(15, 23, 42, 0.75);
+            padding: 3px 10px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            color: #fbbf24;
+            font-weight: 700;
+        }
+
+        #fps-counter {
+            position: fixed;
+            top: 72px;
+            right: 12px;
+            z-index: 30;
+            padding: 5px 10px;
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.88);
+            color: #86efac;
+            font: 800 13px/1.2 Arial, sans-serif;
+            direction: ltr;
+            pointer-events: none;
+        }
+
+        #offline-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 14px;
+            padding: 24px;
+            text-align: center;
+            color: #fff;
+            background: rgba(15, 23, 42, 0.97);
+        }
+
+        #offline-screen h2 { color: #fbbf24; font-size: 1.8rem; }
+        #offline-screen p { max-width: 420px; line-height: 1.8; }
+        #offline-retry {
+            border: 0;
+            border-radius: 14px;
+            padding: 11px 22px;
+            font: 800 1rem 'Cairo', sans-serif;
+            color: #451a03;
+            background: linear-gradient(180deg, #fde047, #f59e0b);
+            cursor: pointer;
+        }
+
+        #toast-msg {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0f172a;
+            color: #ffffff;
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            z-index: 500;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+        }
+
+        .controls-hint {
+            margin-top: 14px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #0f172a;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid #bae6fd;
+            padding: 6px 14px;
+            border-radius: 14px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container"></div>
+    <div id="toast-msg" class="hidden"></div>
+    <div id="fps-counter" class="hidden">FPS: --</div>
+    <div id="offline-screen" class="hidden">
+        <h2 id="offline-title">🌐 Internet connection required</h2>
+        <p id="offline-message">Connect to the internet to play. The game will resume automatically when your connection returns.</p>
+        <button id="offline-retry" type="button">Check connection</button>
+    </div>
+
+    <!-- واجهة المعلومات أثناء اللعب (HUD) -->
+    <div id="hud" class="hidden">
+        <div class="hud-group">
+            <div class="stat-box">
+                <span>🏆</span>
+                <span id="hud-score" class="stat-value">0</span>
+            </div>
+            <div class="stat-box">
+                <span class="btc-slot" data-coin-size="24"></span>
+                <span id="hud-coins" class="stat-value coin-value">0</span>
+            </div>
+        </div>
+        <div class="hud-group">
+            <button id="btn-mute" class="icon-btn" title="Sound">🔊</button>
+            <button id="btn-pause" class="icon-btn" title="Pause">⏸️</button>
+        </div>
+    </div>
+
+    <!-- شاشة البداية -->
+    <div id="start-screen" class="overlay-screen">
+        <button id="btn-lang-switch" type="button">عربي</button>
+
+        <div class="stat-box" style="margin-bottom: 12px;">
+            <span id="lbl-menu-balance">Balance:</span>
+            <span id="menu-total-coins" class="stat-value coin-value">0</span>
+            <span class="btc-slot" data-coin-size="24"></span>
+        </div>
+        <h1 class="game-title">BALL TO COIN (BTC) 3D</h1>
+        <p id="lbl-subtitle" class="subtitle">Dodge obstacles, collect coins, and beat the high score!</p>
+        
+        <button id="btn-start" class="btn btn-primary">
+            <span>🚀</span> <span id="lbl-start">Play Now</span>
+        </button>
+        <button id="btn-open-shop" class="btn btn-secondary">
+            <span>🎨</span> <span id="lbl-shop">Ball Shop</span>
+        </button>
+        <button id="btn-open-leaderboard" class="btn btn-secondary">
+            <span>🏆</span> <span id="lbl-leaderboard">Leaderboard</span>
+        </button>
+        <button id="btn-prizes-soon" class="btn btn-locked" aria-disabled="true">
+            <span>🔒</span> <span id="lbl-prizes-soon">Prizes Coming Soon 2027</span>
+        </button>
+
+        <div class="controls-hint">
+            <span id="lbl-touch-hint">📱 Swipe Left / Right / Up</span>
+            <span id="lbl-key-hint">💻 Arrows or A / D / Space</span>
+        </div>
+    </div>
+
+    <!-- شاشة لوحة الصدارة -->
+    <div id="leaderboard-screen" class="overlay-screen hidden">
+        <h2 id="lbl-lb-title" class="game-title" style="font-size: 2.1rem; margin-bottom: 4px;">🏆 Leaderboard</h2>
+        
+        <div class="lb-name-bar">
+            <input type="text" id="player-name-input" class="lb-name-input" maxlength="16" placeholder="Enter your name...">
+            <button id="btn-save-name" class="lb-save-btn">Save</button>
+        </div>
+
+        <div class="lb-tabs">
+            <button id="tab-lb-coins" class="lb-tab active"><span class="btc-slot" data-coin-size="18"></span> <span id="lbl-tab-coins-text">Most Coins</span></button>
+            <button id="tab-lb-distance" class="lb-tab">🏃 <span id="lbl-tab-dist-text">Most Distance</span></button>
+        </div>
+
+        <div id="leaderboard-list" class="lb-list"></div>
+
+        <button id="btn-close-leaderboard" class="btn btn-primary" style="padding: 11px 28px; font-size: 1.05rem;">
+            <span>✅</span> <span id="lbl-lb-back">Back to Menu</span>
+        </button>
+    </div>
+
+    <!-- شاشة المتجر -->
+    <div id="shop-screen" class="overlay-screen hidden">
+        <h2 id="lbl-shop-title" class="game-title" style="font-size: 2.1rem;">Ball Shop</h2>
+        <div class="stat-box">
+            <span id="lbl-shop-balance">Current Balance:</span>
+            <span id="shop-coins" class="stat-value coin-value">0</span>
+            <span class="btc-slot" data-coin-size="24"></span>
+        </div>
+        <div id="shop-grid" class="shop-grid"></div>
+        
+        <button id="btn-shop-free-coins" class="btn btn-ad-double" style="padding: 10px 24px; font-size: 1rem;">
+            <span>🎬</span> <span id="lbl-free-coins">+100 Free Coins (Watch Ad)</span>
+        </button>
+
+        <button id="btn-close-shop" class="btn btn-primary" style="padding: 11px 28px; font-size: 1.05rem;">
+            <span>✅</span> <span id="lbl-shop-back">Back to Menu</span>
+        </button>
+    </div>
+
+    <!-- شاشة الإيقاف المؤقت -->
+    <div id="pause-screen" class="overlay-screen hidden">
+        <h2 id="lbl-pause-title" class="game-title" style="font-size: 2.5rem;">Game Paused</h2>
+        <button id="btn-resume" class="btn btn-primary">▶️ <span id="lbl-resume">Resume</span></button>
+        <button id="btn-restart-pause" class="btn btn-secondary">🔄 <span id="lbl-restart-pause">Restart</span></button>
+    </div>
+
+    <!-- شاشة الخسارة -->
+    <div id="gameover-screen" class="overlay-screen hidden">
+        <h2 id="lbl-gameover-title" class="game-title" style="font-size: 2.5rem; margin-bottom: 15px;">Game Over!</h2>
+        
+        <div class="score-card">
+            <div class="score-item">
+                <span id="lbl-current-score">Current Score</span>
+                <strong id="final-score" style="color: #0284c7;">0</strong>
+            </div>
+            <div class="score-item">
+                <span id="lbl-best-score">Best Score</span>
+                <strong id="best-score" style="color: #7c3aed;">0</strong>
+            </div>
+            <div class="score-item" style="grid-column: span 2; border-top: 2px solid #f1f5f9; padding-top: 10px;">
+                <span id="lbl-round-coins">Coins Collected This Run</span>
+                <strong class="round-coins-val" style="color: #d97706;">+<span id="round-coins">0</span> <span class="btc-slot" data-coin-size="22"></span></strong>
+            </div>
+        </div>
+
+        <button id="btn-ad-revive" class="btn btn-ad-revive">
+            <span>🎬</span> <span id="lbl-ad-revive">Watch Ad to Revive</span>
+        </button>
+
+        <button id="btn-ad-double" class="btn btn-ad-double">
+            <span>✨</span> <span id="lbl-ad-double">Double Coins (2x) via Ad</span>
+        </button>
+
+        <button id="btn-play-again" class="btn btn-primary">
+            <span>🔄</span> <span id="lbl-play-again">Play Again</span>
+        </button>
+
+        <button id="btn-gameover-leaderboard" class="btn btn-secondary">
+            <span>🏆</span> <span id="lbl-go-leaderboard">Leaderboard</span>
+        </button>
+
+        <button id="btn-gameover-home" class="btn btn-secondary">
+            <span>🏠</span> <span id="lbl-go-home">Main Menu</span>
+        </button>
+    </div>
+
+    <!-- نافذة محاكاة الإعلان -->
+    <div id="ad-simulation-modal" class="hidden">
+        <div class="ad-video-box">
+            <span class="ad-badge">Sponsored • Ad</span>
+            <div style="font-size: 3rem; margin-bottom: 10px;">📺</div>
+            <h3 id="lbl-ad-box-title" style="color: #ffffff; margin-bottom: 5px;">Rewarded Video Ad Slot</h3>
+            <p id="lbl-ad-box-desc" style="font-size: 0.85rem; color: #e0f2fe; max-width: 82%;">
+                Your ad network video appears here (AdSense / Adsterra / Monetag)
+            </p>
+        </div>
+        <p id="ad-timer-text" style="font-size: 1.2rem; font-weight: 700; color: #fbbf24; margin-bottom: 15px;">
+            Please wait 3 seconds for your reward...
+        </p>
+        <button id="btn-claim-reward" class="btn btn-ad-revive hidden">
+            🎁 <span id="lbl-claim-reward">Claim Reward & Continue</span>
+        </button>
+    </div>
+
+    <!-- منطقة إعلان البانر السفلي -->
+    <div id="banner-ad-slot">
+        <div class="ad-placeholder-box" id="banner-placeholder">
+            <strong id="lbl-banner-title">Banner Ad Slot (320×50)</strong>
+            <span id="lbl-banner-sub">Place AdSense / Adsterra code here</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * أيقونة عملة معدنية مرسوم عليها ₿
+         */
+        function createBtcCoinSvg(size = 20) {
+            return `
+                <span class="btc-coin-icon" style="width:${size}px;height:${size}px;">
+                    <svg viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true">
+                        <defs>
+                            <radialGradient id="goldCoinGrad" cx="32%" cy="28%" r="72%">
+                                <stop offset="0%" stop-color="#fef08a"/>
+                                <stop offset="55%" stop-color="#f59e0b"/>
+                                <stop offset="100%" stop-color="#b45309"/>
+                            </radialGradient>
+                        </defs>
+                        <circle cx="18" cy="18" r="16" fill="url(#goldCoinGrad)" stroke="#78350f" stroke-width="2"/>
+                        <circle cx="18" cy="18" r="12.5" fill="none" stroke="#fef9c3" stroke-width="1.4" stroke-dasharray="2.5 2"/>
+                        <text x="18" y="23.5" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="16" fill="#78350f">₿</text>
+                    </svg>
+                </span>
+            `;
+        }
+
+        function hydrateCoinSlots() {
+            document.querySelectorAll('.btc-slot').forEach(slot => {
+                const sz = Number(slot.getAttribute('data-coin-size')) || 20;
+                slot.innerHTML = createBtcCoinSvg(sz);
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 0. نظام اللغات
+         * ============================================================================
+         */
+        const I18N = {
+            en: {
+                dir: 'ltr',
+                lang: 'en',
+                switchBtn: 'عربي',
+                menuBalance: 'Balance:',
+                subtitle: 'Dodge obstacles, collect coins, and beat the high score!',
+                start: 'Play Now',
+                shop: 'Ball Shop',
+                leaderboard: 'Leaderboard',
+                prizesSoon: 'Prizes Coming Soon 2027',
+                toastPrizesSoon: '🔒 Prizes Coming Soon 2027',
+                touchHint: '📱 Swipe Left / Right / Up',
+                keyHint: '💻 Arrows or A / D / Space',
+                lbTitle: '🏆 Leaderboard',
+                namePlaceholder: 'Enter your name...',
+                save: 'Save',
+                tabCoins: 'Most Coins',
+                tabDistance: 'Most Distance',
+                lbBack: 'Back to Menu',
+                shopTitle: 'Ball Shop',
+                shopBalance: 'Current Balance:',
+                freeCoins: '+100 Free Coins (Watch Ad)',
+                shopBack: 'Back to Menu',
+                pauseTitle: 'Game Paused',
+                resume: 'Resume',
+                restartPause: 'Restart',
+                gameoverTitle: 'Game Over!',
+                currentScore: 'Current Score',
+                bestScore: 'Best Score',
+                roundCoins: 'Coins Collected This Run',
+                adRevive: 'Watch Ad to Revive',
+                adDouble: 'Double Coins (2x) via Ad',
+                playAgain: 'Play Again',
+                goLeaderboard: 'Leaderboard',
+                goHome: 'Main Menu',
+                adBoxTitle: 'Rewarded Video Ad Slot',
+                adBoxDesc: 'Your ad network video appears here (AdSense / Adsterra / Monetag)',
+                adWait: (s) => `Please wait ${s}s for your reward...`,
+                adDone: '✅ Ad completed! Tap to claim reward',
+                claimReward: 'Claim Reward & Continue',
+                bannerTitle: 'Banner Ad Slot (320×50)',
+                bannerSub: 'Place AdSense / Adsterra code here',
+                defaultPlayerName: 'You (Runner)',
+                meterUnit: 'm',
+                equipped: '✓ Active',
+                owned: 'Owned',
+                adProgress: (cur, req) => `🎬 ${cur}/${req} Ads`,
+                toastSelected: (name) => `Selected ${name} ball`,
+                toastBought: (name) => `🎉 Unlocked ${name} ball!`,
+                toastAdStep: (cur, req) => `🎬 Ad watched (${cur}/${req})!`,
+                toastNoCoins: '❌ Not enough coins!',
+                toastNameSaved: '✅ Name saved to leaderboard',
+                toastRevived: '✨ Run continued! Good luck',
+                toastFreeCoins: '🎁 +100 free coins claimed!',
+                toastDoubled: '✨ Run coins doubled!',
+                toastThreeErr: '⚠️ Failed to load 3D engine. Check connection',
+                toastInitErr: 'Unexpected error occurred, please reload',
+                tiers: {
+                    normal: 'Normal',
+                    bronze: 'Bronze',
+                    silver: 'Silver',
+                    gold: 'Gold',
+                    diamond: 'Diamond',
+                    mythic: 'Mythic',
+                    vip: 'VIP Ad'
+                },
+                skins: {
+                    classic: 'Blue',
+                    ruby: 'Ruby',
+                    bronze: 'Bronze',
+                    silver: 'Silver',
+                    gold: 'Gold',
+                    diamond: 'Diamond',
+                    dragon: 'Dragon',
+                    lightning: 'Lightning',
+                    magma: 'Magma',
+                    prism: 'Prism',
+                    galaxy: 'Galaxy',
+                    royal: 'Royal Crown'
+                },
+                bots: [
+                    { name: 'Speed Falcon',  coins: 2450, distance: 4200 },
+                    { name: 'Ball Legend',   coins: 1680, distance: 3150 },
+                    { name: 'Road Star',     coins: 1120, distance: 2300 },
+                    { name: 'Flash Bolt',    coins: 740,  distance: 1550 },
+                    { name: '3D Explorer',   coins: 420,  distance: 980 },
+                    { name: 'Rookie Runner', coins: 180,  distance: 450 }
+                ]
+            },
+            ar: {
+                dir: 'rtl',
+                lang: 'ar',
+                switchBtn: 'EN',
+                menuBalance: 'الرصيد:',
+                subtitle: 'تجنب العوائق، اجمع العملات، وحقق أعلى رقم قياسي!',
+                start: 'ابدأ اللعب الآن',
+                shop: 'متجر الكرات',
+                leaderboard: 'لوحة الصدارة',
+                prizesSoon: 'جوائز قريبا 2027',
+                toastPrizesSoon: '🔒 جوائز قريبا 2027',
+                touchHint: '📱 اسحب يميناً / يساراً / للأعلى',
+                keyHint: '💻 الأسهم أو A / D / Space',
+                lbTitle: '🏆 لوحة الصدارة',
+                namePlaceholder: 'اكتب اسمك هنا...',
+                save: 'حفظ',
+                tabCoins: 'الأكثر عملات',
+                tabDistance: 'الأكثر مشياً',
+                lbBack: 'رجوع للقائمة',
+                shopTitle: 'متجر الكرات',
+                shopBalance: 'رصيدك الحالي:',
+                freeCoins: '+100 عملة مجانية (شاهد إعلان)',
+                shopBack: 'رجوع للقائمة',
+                pauseTitle: 'اللعبة متوقفة',
+                resume: 'استكمال اللعب',
+                restartPause: 'إعادة من البداية',
+                gameoverTitle: 'انتهت الجولة!',
+                currentScore: 'النقاط الحالية',
+                bestScore: 'أفضل نتيجة',
+                roundCoins: 'العملات المجموعة في هذه الجولة',
+                adRevive: 'شاهد إعلان للمتابعة',
+                adDouble: 'مضاعفة العملات (2x) بإعلان',
+                playAgain: 'العب مجدداً',
+                goLeaderboard: 'لوحة الصدارة',
+                goHome: 'الصفحة الرئيسية',
+                adBoxTitle: 'مساحة إعلان الفيديو (Rewarded Ad)',
+                adBoxDesc: 'هنا يظهر إعلان الفيديو الخاص بشبكتك الإعلانية (AdSense / Adsterra / Monetag)',
+                adWait: (s) => `يرجى الانتظار ${s} ثوانٍ للحصول على المكافأة...`,
+                adDone: '✅ اكتمل الإعلان! اضغط لاستلام مكافأتك',
+                claimReward: 'استلام المكافأة والمتابعة',
+                bannerTitle: 'مساحة إعلان بانر (320×50)',
+                bannerSub: 'ضع كود AdSense / Adsterra هنا',
+                defaultPlayerName: 'أنت (البطل)',
+                meterUnit: 'م',
+                equipped: '✓ مفعّلة',
+                owned: 'مملوكة',
+                adProgress: (cur, req) => `🎬 ${cur}/${req} إعلانات`,
+                toastSelected: (name) => `تم اختيار الكرة ${name}`,
+                toastBought: (name) => `🎉 مبروك! حصلت على كرة ${name}`,
+                toastAdStep: (cur, req) => `🎬 تمت مشاهدة إعلان (${cur}/${req})!`,
+                toastNoCoins: '❌ رصيدك لا يكفي! اجمع المزيد من العملات',
+                toastNameSaved: '✅ تم حفظ اسمك في لوحة الصدارة',
+                toastRevived: '✨ تم استكمال اللعب! حظاً موفقاً',
+                toastFreeCoins: '🎁 حصلت على +100 عملة مجانية!',
+                toastDoubled: '✨ تمت مضاعفة عملات الجولة بنجاح!',
+                toastThreeErr: '⚠️ تعذر تحميل محرك 3D، تحقق من الاتصال بالإنترنت',
+                toastInitErr: 'حدث خطأ غير متوقع، أعد تحديث الصفحة',
+                tiers: {
+                    normal: 'عادي',
+                    bronze: 'برونزي',
+                    silver: 'فضي',
+                    gold: 'ذهبي',
+                    diamond: 'الماسي',
+                    mythic: 'أسطوري',
+                    vip: 'VIP إعلان'
+                },
+                skins: {
+                    classic: 'الزرقاء',
+                    ruby: 'الياقوتية',
+                    bronze: 'البرونزية',
+                    silver: 'الفضية',
+                    gold: 'الذهبية',
+                    diamond: 'الماسية',
+                    dragon: 'التنين',
+                    lightning: 'البرق',
+                    magma: 'البركانية',
+                    prism: 'الكريستالية',
+                    galaxy: 'المجرية',
+                    royal: 'الملكية'
+                },
+                bots: [
+                    { name: 'صقر السرعة',   coins: 2450, distance: 4200 },
+                    { name: 'أسطورة الكرة', coins: 1680, distance: 3150 },
+                    { name: 'نجم الطريق',   coins: 1120, distance: 2300 },
+                    { name: 'البرق الخاطف', coins: 740,  distance: 1550 },
+                    { name: 'مغامر 3D',     coins: 420,  distance: 980 },
+                    { name: 'عدّاء البداية', coins: 180,  distance: 450 }
+                ]
+            }
+        };
+
+        function detectInitialLanguage() {
+            try {
+                const savedLang = localStorage.getItem('runner_ball_3d_lang');
+                if (savedLang === 'ar' || savedLang === 'en') return savedLang;
+            } catch (e) {}
+
+            const langs = Array.isArray(navigator.languages) && navigator.languages.length
+                ? navigator.languages
+                : [navigator.language || 'en'];
+
+            const isArabic = langs.some(l => String(l).toLowerCase().startsWith('ar'));
+            return isArabic ? 'ar' : 'en';
+        }
+
+        let currentLang = detectInitialLanguage();
+
+        function t(key) {
+            return I18N[currentLang][key];
+        }
+
+        function applyLanguage(lang) {
+            currentLang = (lang === 'ar') ? 'ar' : 'en';
+            try {
+                localStorage.setItem('runner_ball_3d_lang', currentLang);
+            } catch (e) {}
+
+            const dict = I18N[currentLang];
+            document.documentElement.lang = dict.lang;
+            document.documentElement.dir = dict.dir;
+            updateOfflineLanguage();
+
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = val;
+            };
+
+            setText('btn-lang-switch', dict.switchBtn);
+            setText('lbl-menu-balance', dict.menuBalance);
+            setText('lbl-subtitle', dict.subtitle);
+            setText('lbl-start', dict.start);
+            setText('lbl-shop', dict.shop);
+            setText('lbl-leaderboard', dict.leaderboard);
+            setText('lbl-prizes-soon', dict.prizesSoon);
+            setText('lbl-touch-hint', dict.touchHint);
+            setText('lbl-key-hint', dict.keyHint);
+            setText('lbl-lb-title', dict.lbTitle);
+            setText('btn-save-name', dict.save);
+            setText('lbl-tab-coins-text', dict.tabCoins);
+            setText('lbl-tab-dist-text', dict.tabDistance);
+            setText('lbl-lb-back', dict.lbBack);
+            setText('lbl-shop-title', dict.shopTitle);
+            setText('lbl-shop-balance', dict.shopBalance);
+            setText('lbl-free-coins', dict.freeCoins);
+            setText('lbl-shop-back', dict.shopBack);
+            setText('lbl-pause-title', dict.pauseTitle);
+            setText('lbl-resume', dict.resume);
+            setText('lbl-restart-pause', dict.restartPause);
+            setText('lbl-gameover-title', dict.gameoverTitle);
+            setText('lbl-current-score', dict.currentScore);
+            setText('lbl-best-score', dict.bestScore);
+            setText('lbl-round-coins', dict.roundCoins);
+            setText('lbl-ad-revive', dict.adRevive);
+            setText('lbl-ad-double', dict.adDouble);
+            setText('lbl-play-again', dict.playAgain);
+            setText('lbl-go-leaderboard', dict.goLeaderboard);
+            setText('lbl-go-home', dict.goHome);
+            setText('lbl-ad-box-title', dict.adBoxTitle);
+            setText('lbl-ad-box-desc', dict.adBoxDesc);
+            setText('lbl-claim-reward', dict.claimReward);
+            setText('lbl-banner-title', dict.bannerTitle);
+            setText('lbl-banner-sub', dict.bannerSub);
+
+            const nameInput = document.getElementById('player-name-input');
+            if (nameInput) nameInput.placeholder = dict.namePlaceholder;
+
+            if (typeof PlayerData !== 'undefined') {
+                if (PlayerData.playerName === I18N.en.defaultPlayerName || PlayerData.playerName === I18N.ar.defaultPlayerName) {
+                    PlayerData.playerName = dict.defaultPlayerName;
+                    PlayerData.save();
+                }
+            }
+
+            hydrateCoinSlots();
+            if (typeof renderShop === 'function') renderShop();
+            if (typeof renderLeaderboard === 'function') renderLeaderboard();
+        }
+
+        /**
+         * ============================================================================
+         * 1. نظام المؤثرات الصوتية المدمج
+         * ============================================================================
+         */
+        const SoundFX = {
+            ctx: null,
+            muted: false,
+
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (e) {}
+            },
+
+            playTone(freq, type, duration, vol = 0.12, slideTo = null) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    if (slideTo) {
+                        osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+                    }
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {}
+            },
+
+            click() { this.playTone(520, 'sine', 0.08, 0.1); },
+            swipe() { this.playTone(300, 'triangle', 0.1, 0.12, 580); },
+            jump()  { this.playTone(260, 'sine', 0.22, 0.15, 650); },
+            coin()  {
+                this.playTone(980, 'sine', 0.1, 0.12);
+                setTimeout(() => this.playTone(1320, 'sine', 0.16, 0.12), 55);
+            },
+            crash() { this.playTone(180, 'sawtooth', 0.35, 0.18, 45); }
+        };
+
+        /**
+         * ============================================================================
+         * 2. مدير الإعلانات والربح
+         * ============================================================================
+         */
+        const AdManager = {
+            gameOverCount: 0,
+            adInterval: null,
+
+            showRewardedAd(onRewardCallback) {
+                const modal = document.getElementById('ad-simulation-modal');
+                const timerText = document.getElementById('ad-timer-text');
+                const claimBtn = document.getElementById('btn-claim-reward');
+
+                if (!modal || !timerText || !claimBtn) {
+                    if (onRewardCallback) onRewardCallback();
+                    return;
+                }
+
+                modal.classList.remove('hidden');
+                claimBtn.classList.add('hidden');
+
+                let secondsLeft = 3;
+                timerText.textContent = t('adWait')(secondsLeft);
+
+                clearInterval(this.adInterval);
+                this.adInterval = setInterval(() => {
+                    secondsLeft--;
+                    if (secondsLeft > 0) {
+                        timerText.textContent = t('adWait')(secondsLeft);
+                    } else {
+                        clearInterval(this.adInterval);
+                        timerText.textContent = t('adDone');
+                        claimBtn.classList.remove('hidden');
+                    }
+                }, 1000);
+
+                claimBtn.onclick = () => {
+                    clearInterval(this.adInterval);
+                    modal.classList.add('hidden');
+                    if (typeof onRewardCallback === 'function') {
+                        onRewardCallback();
+                    }
+                };
+            },
+
+            showInterstitialAd() {
+                this.gameOverCount++;
+                if (this.gameOverCount % 3 === 0) {
+                    console.log('[AdManager] Interstitial Ad Triggered');
+                }
+            }
+        };
+
+        /**
+         * ============================================================================
+         * 3. بيانات اللاعب والمتجر ولوحة الصدارة
+         * ============================================================================
+         */
+        const SKINS = [
+            { id: 'classic',   tierKey: 'normal',  price: 0,     color: 0x0ea5e9, emissive: 0x000000, emissiveIntensity: 0,    css: 'radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7)', metalness: 0.2,  roughness: 0.3 },
+            { id: 'ruby',      tierKey: 'normal',  price: 150,   color: 0xef4444, emissive: 0x000000, emissiveIntensity: 0,    css: 'radial-gradient(circle at 30% 30%, #fca5a5, #dc2626)', metalness: 0.25, roughness: 0.3 },
+            { id: 'bronze',    tierKey: 'bronze',  price: 300,   color: 0xd97706, emissive: 0x000000, emissiveIntensity: 0,    css: 'radial-gradient(circle at 30% 30%, #fcd34d, #92400e)', metalness: 0.65, roughness: 0.25 },
+            { id: 'silver',    tierKey: 'silver',  price: 600,   color: 0xe2e8f0, emissive: 0x000000, emissiveIntensity: 0,    css: 'radial-gradient(circle at 30% 30%, #ffffff, #64748b)', metalness: 0.85, roughness: 0.15 },
+            { id: 'gold',      tierKey: 'gold',    price: 1000,  color: 0xfacc15, emissive: 0x000000, emissiveIntensity: 0,    css: 'radial-gradient(circle at 30% 30%, #fef08a, #ca8a04)', metalness: 0.9,  roughness: 0.12 },
+            { id: 'diamond',   tierKey: 'diamond', price: 1800,  color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.15, css: 'radial-gradient(circle at 30% 30%, #ffffff, #06b6d4, #6366f1)', metalness: 0.95, roughness: 0.05 },
+            { id: 'dragon',    tierKey: 'mythic',  price: 3000,  color: 0x10b981, emissive: 0x047857, emissiveIntensity: 0.35, css: 'repeating-radial-gradient(circle at 35% 35%, #34d399 0px, #065f46 6px, #022c22 10px)', metalness: 0.65, roughness: 0.25, mythic: true },
+            { id: 'lightning', tierKey: 'mythic',  price: 4500,  color: 0x38bdf8, emissive: 0xa855f7, emissiveIntensity: 0.55, css: 'radial-gradient(circle at 35% 30%, #e0f2fe, #38bdf8 40%, #9333ea 75%, #1e1b4b)', metalness: 0.4,  roughness: 0.1,  mythic: true },
+            { id: 'magma',     tierKey: 'mythic',  price: 6000,  color: 0x292524, emissive: 0xf97316, emissiveIntensity: 0.75, css: 'radial-gradient(circle at 40% 40%, #fef08a, #f97316 35%, #dc2626 65%, #1c1917 90%)', metalness: 0.3,  roughness: 0.55, mythic: true },
+            { id: 'prism',     tierKey: 'mythic',  price: 8000,  color: 0xffffff, emissive: 0xec4899, emissiveIntensity: 0.3,  css: 'conic-gradient(from 45deg, #ffffff, #38bdf8, #f472b6, #facc15, #4ade80, #ffffff)', metalness: 0.95, roughness: 0.04, mythic: true },
+            { id: 'galaxy',    tierKey: 'mythic',  price: 10000, color: 0x312e81, emissive: 0x6366f1, emissiveIntensity: 0.5,  css: 'radial-gradient(circle at 45% 45%, #f472b6, #6366f1 40%, #0ea5e9 70%, #090d16 95%)', metalness: 0.5,  roughness: 0.12, mythic: true },
+            { id: 'royal',     tierKey: 'vip',     price: 0,     adsRequired: 5, color: 0x0f172a, emissive: 0xf59e0b, emissiveIntensity: 0.25, css: 'radial-gradient(circle at 35% 30%, #475569, #090d16 65%), linear-gradient(135deg, #fde047, #d97706)', metalness: 0.92, roughness: 0.1, mythic: true }
+        ];
+
+        const PlayerData = {
+            playerName: I18N[currentLang].defaultPlayerName,
+            coins: 0,
+            totalEarnedCoins: 0,
+            bestScore: 0,
+            unlockedSkins: ['classic'],
+            selectedSkin: 'classic',
+            skinAdProgress: {},
+
+            load() {
+                try {
+                    const p = JSON.parse(localStorage.getItem('btc_prefs')) || {};
+                    this.bestScore = Number(p.bestScore) || 0;
+                    this.selectedSkin = p.selectedSkin || 'classic';
+                } catch (e) {}
+                this.updateCoinDisplays();
+            },
+
+            save() {
+                try {
+                    localStorage.setItem('btc_prefs', JSON.stringify({ bestScore: this.bestScore, selectedSkin: this.selectedSkin }));
+                } catch (e) {}
+                this.updateCoinDisplays();
+            },
+
+            updateCoinDisplays() {
+                const menuCoins = document.getElementById('menu-total-coins');
+                const shopCoins = document.getElementById('shop-coins');
+                if (menuCoins) menuCoins.textContent = this.coins;
+                if (shopCoins) shopCoins.textContent = this.coins;
+            }
+        };
+
+        let activeLeaderboardTab = 'coins';
+
+        function renderLeaderboard() {
+            const listEl = document.getElementById('leaderboard-list');
+            const nameInput = document.getElementById('player-name-input');
+            const tabCoins = document.getElementById('tab-lb-coins');
+            const tabDist = document.getElementById('tab-lb-distance');
+            if (!listEl) return;
+
+            if (nameInput && document.activeElement !== nameInput) {
+                nameInput.value = PlayerData.playerName;
+            }
+
+            if (tabCoins) tabCoins.classList.toggle('active', activeLeaderboardTab === 'coins');
+            if (tabDist) tabDist.classList.toggle('active', activeLeaderboardTab === 'distance');
+
+            const allEntries = [
+                ...t('bots').map(b => ({ ...b, isMe: false })),
+                {
+                    name: PlayerData.playerName,
+                    coins: Math.max(PlayerData.coins, PlayerData.totalEarnedCoins),
+                    distance: PlayerData.bestScore,
+                    isMe: true
+                }
+            ];
+
+            allEntries.sort((a, b) => {
+                return activeLeaderboardTab === 'coins'
+                    ? b.coins - a.coins
+                    : b.distance - a.distance;
+            });
+
+            listEl.innerHTML = '';
+            allEntries.forEach((entry, index) => {
+                const rank = index + 1;
+                const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+                const valueText = activeLeaderboardTab === 'coins'
+                    ? `${entry.coins} ${createBtcCoinSvg(18)}`
+                    : `${entry.distance} ${t('meterUnit')}`;
+
+                const row = document.createElement('div');
+                row.className = `lb-row rank-${rank} ${entry.isMe ? 'is-me' : ''}`;
+                row.innerHTML = `
+                    <div class="lb-rank">${medal}</div>
+                    <div class="lb-player-info">${entry.name} ${entry.isMe ? '⭐' : ''}</div>
+                    <div class="lb-score-badge ${activeLeaderboardTab === 'coins' ? 'coins-mode' : ''}">${valueText}</div>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2400);
+        }
+
+        /**
+         * ============================================================================
+         * 4. متغيرات وحالة اللعبة ثلاثية الأبعاد
+         * ============================================================================
+         */
+        let scene, camera, renderer;
+        let playerBall, ballShadow, royalRing, royalCrown, galaxyRing;
+        let roadSegments = [];
+        let obstacles = [];
+        let coinsList = [];
+        let sceneryItems = [];
+
+        const LANES = [-2.6, 0, 2.6];
+        const BALL_RADIUS = 0.65;
+
+        let gameState = 'MENU';
+        let currentLane = 1;
+        let targetX = 0;
+        let velocityY = 0;
+        let isJumping = false;
+        const GRAVITY = -36;
+        const JUMP_FORCE = 14.5;
+
+        let gameSpeed = 24;
+        let score = 0;
+        let roundCoins = 0;
+        let spawnTimer = 0;
+        let coinSpawnTimer = 0;
+        let hasRevivedThisRun = false;
+        let hasDoubledThisRun = false;
+        let coinsSettledThisRun = false;
+        let settledCoinsAmount = 0;
+        let lastTime = 0;
+        let fpsFrames = 0;
+        let fpsLastUpdate = 0;
+        let internetConnected = false;
+        let internetCheckInProgress = false;
+        let offlineResumeState = 'MENU';
+        let internetPollTimer = null;
+
+        function updateOfflineLanguage() {
+            const title = document.getElementById('offline-title');
+            const message = document.getElementById('offline-message');
+            const retry = document.getElementById('offline-retry');
+            if (currentLang === 'ar') {
+                if (title) title.textContent = '🌐 الاتصال بالإنترنت مطلوب';
+                if (message) message.textContent = 'يجب الاتصال بالإنترنت للعب. ستستأنف اللعبة تلقائياً عند عودة الاتصال.';
+                if (retry) retry.textContent = 'تحقق من الاتصال';
+            } else {
+                if (title) title.textContent = '🌐 Internet connection required';
+                if (message) message.textContent = 'Connect to the internet to play. The game will resume automatically when your connection returns.';
+                if (retry) retry.textContent = 'Check connection';
+            }
+        }
+
+        function setInternetStatus(connected) {
+            const wasConnected = internetConnected;
+            internetConnected = !!connected;
+            const offlineScreen = document.getElementById('offline-screen');
+            const fpsCounter = document.getElementById('fps-counter');
+
+            if (!internetConnected) {
+                if (gameState !== 'OFFLINE') offlineResumeState = gameState || 'MENU';
+                gameState = 'OFFLINE';
+                if (offlineScreen) offlineScreen.classList.remove('hidden');
+                if (fpsCounter) fpsCounter.classList.add('hidden');
+            } else {
+                if (offlineScreen) offlineScreen.classList.add('hidden');
+                if (gameState === 'OFFLINE') {
+                    const restoreState = offlineResumeState || 'MENU';
+                    gameState = '';
+                    showScreen(restoreState);
+                    lastTime = performance.now();
+                }
+            }
+            updateOfflineLanguage();
+        }
+
+        async function checkInternetConnection() {
+            if (internetCheckInProgress) return;
+            internetCheckInProgress = true;
+            try {
+                if (!navigator.onLine) throw new Error('Browser reports offline');
+                const checkUrl = window.location.href.split('#')[0];
+                const response = await fetch(checkUrl, {
+                    method: 'HEAD',
+                    cache: 'no-store',
+                    credentials: 'same-origin'
+                });
+                if (!response.ok) throw new Error('Internet check failed');
+                setInternetStatus(true);
+            } catch (err) {
+                setInternetStatus(false);
+            } finally {
+                internetCheckInProgress = false;
+            }
+        }
+
+        function updateFpsCounter(time) {
+            fpsFrames++;
+            if (!fpsLastUpdate) fpsLastUpdate = time;
+            const elapsed = time - fpsLastUpdate;
+            if (elapsed >= 500) {
+                const fps = Math.round((fpsFrames * 1000) / elapsed);
+                const counter = document.getElementById('fps-counter');
+                if (counter) counter.textContent = 'FPS: ' + fps;
+                fpsFrames = 0;
+                fpsLastUpdate = time;
+            }
+        }
+
+        function initThree() {
+            const container = document.getElementById('game-container');
+            if (typeof THREE === 'undefined') {
+                showToast(t('toastThreeErr'));
+                return false;
+            }
+            
+            const width = container.clientWidth || window.innerWidth;
+            const height = container.clientHeight || (window.innerHeight - 60);
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x7dd3fc);
+            scene.fog = new THREE.Fog(0xbae6fd, 45, 135);
+
+            camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 160);
+            camera.position.set(0, 5.2, 9.5);
+            camera.lookAt(0, 1.2, -12);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x38bdf8, 0.85);
+            hemiLight.position.set(0, 40, 0);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight.position.set(14, 28, 16);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.camera.near = 1;
+            dirLight.shadow.camera.far = 90;
+            const d = 18;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            scene.add(dirLight);
+
+            createEnvironment();
+            createPlayerBall();
+
+            window.addEventListener('resize', onWindowResize);
+            return true;
+        }
+
+        function createEnvironment() {
+            const roadGeo = new THREE.BoxGeometry(9.2, 1, 180);
+            const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+            const road = new THREE.Mesh(roadGeo, roadMat);
+            road.position.set(0, -0.5, -70);
+            road.receiveShadow = true;
+            scene.add(road);
+
+            const curbGeo = new THREE.BoxGeometry(0.45, 1.15, 180);
+            const curbMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+            const leftCurb = new THREE.Mesh(curbGeo, curbMat);
+            leftCurb.position.set(-4.7, -0.42, -70);
+            scene.add(leftCurb);
+
+            const rightCurb = new THREE.Mesh(curbGeo, curbMat);
+            rightCurb.position.set(4.7, -0.42, -70);
+            scene.add(rightCurb);
+
+            const grassGeo = new THREE.PlaneGeometry(240, 240);
+            const grassMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.9 });
+            const grass = new THREE.Mesh(grassGeo, grassMat);
+            grass.rotation.x = -Math.PI / 2;
+            grass.position.set(0, -0.6, -70);
+            scene.add(grass);
+
+            const lineGeo = new THREE.BoxGeometry(0.16, 0.05, 3.2);
+            const lineMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+            for (let z = 10; z > -140; z -= 8) {
+                [-1.3, 1.3].forEach(xPos => {
+                    const line = new THREE.Mesh(lineGeo, lineMat);
+                    line.position.set(xPos, 0.02, z);
+                    scene.add(line);
+                    roadSegments.push(line);
+                });
+            }
+
+            const trunkGeo = new THREE.CylinderGeometry(0.25, 0.35, 1.4, 8);
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
+            const leavesGeo = new THREE.ConeGeometry(1.2, 2.6, 8);
+            const leavesMat = new THREE.MeshStandardMaterial({ color: 0x16a34a });
+
+            for (let z = 5; z > -140; z -= 14) {
+                [-7.5, 7.5].forEach(sideX => {
+                    const tree = new THREE.Group();
+                    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+                    trunk.position.y = 0.7;
+                    const leaves = new THREE.Mesh(leavesGeo, leavesMat);
+                    leaves.position.y = 2.4;
+                    leaves.castShadow = true;
+                    tree.add(trunk, leaves);
+                    tree.position.set(sideX + (Math.random() - 0.5) * 1.5, -0.5, z);
+                    scene.add(tree);
+                    sceneryItems.push(tree);
+                });
+            }
+        }
+
+        function createPlayerBall() {
+            const geo = new THREE.SphereGeometry(BALL_RADIUS, 32, 32);
+            const mat = new THREE.MeshStandardMaterial({
+                color: 0x0ea5e9,
+                metalness: 0.25,
+                roughness: 0.25
+            });
+            playerBall = new THREE.Mesh(geo, mat);
+            playerBall.position.set(0, BALL_RADIUS, 2);
+            playerBall.castShadow = true;
+            scene.add(playerBall);
+
+            const goldOrnMat = new THREE.MeshStandardMaterial({
+                color: 0xfacc15,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.35,
+                metalness: 0.95,
+                roughness: 0.1
+            });
+
+            royalRing = new THREE.Mesh(new THREE.TorusGeometry(BALL_RADIUS * 1.28, 0.055, 12, 36), goldOrnMat);
+            royalRing.rotation.x = Math.PI / 2.2;
+            royalRing.visible = false;
+            scene.add(royalRing);
+
+            royalCrown = new THREE.Mesh(new THREE.TorusGeometry(BALL_RADIUS * 0.68, 0.06, 10, 24), goldOrnMat);
+            royalCrown.rotation.x = Math.PI / 2;
+            royalCrown.visible = false;
+            scene.add(royalCrown);
+
+            const galaxyMat = new THREE.MeshBasicMaterial({
+                color: 0xc084fc,
+                transparent: true,
+                opacity: 0.65
+            });
+            galaxyRing = new THREE.Mesh(new THREE.TorusGeometry(BALL_RADIUS * 1.35, 0.04, 10, 36), galaxyMat);
+            galaxyRing.rotation.set(Math.PI / 2.6, 0.35, 0);
+            galaxyRing.visible = false;
+            scene.add(galaxyRing);
+
+            const shadowGeo = new THREE.CircleGeometry(BALL_RADIUS * 0.95, 24);
+            const shadowMat = new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.3 });
+            ballShadow = new THREE.Mesh(shadowGeo, shadowMat);
+            ballShadow.rotation.x = -Math.PI / 2;
+            ballShadow.position.set(0, 0.03, 2);
+            scene.add(ballShadow);
+
+            applySelectedSkin();
+        }
+
+        function applySelectedSkin() {
+            if (!playerBall) return;
+            const skin = SKINS.find(s => s.id === PlayerData.selectedSkin) || SKINS[0];
+            playerBall.material.color.setHex(skin.color);
+            playerBall.material.emissive.setHex(skin.emissive || 0x000000);
+            playerBall.material.emissiveIntensity = skin.emissiveIntensity || 0;
+            playerBall.material.metalness = skin.metalness;
+            playerBall.material.roughness = skin.roughness;
+            playerBall.material.flatShading = (skin.id === 'prism');
+            playerBall.material.needsUpdate = true;
+
+            if (royalRing) royalRing.visible = (skin.id === 'royal');
+            if (royalCrown) royalCrown.visible = (skin.id === 'royal');
+            if (galaxyRing) galaxyRing.visible = (skin.id === 'galaxy');
+        }
+
+        /**
+         * ============================================================================
+         * 5. إدارة الشاشات والأحداث وبدء اللعب
+         * ============================================================================
+         */
+        function showScreen(screenName) {
+            if (screenName === 'PLAYING' && !internetConnected) {
+                checkInternetConnection();
+                return;
+            }
+            const screens = {
+                MENU: document.getElementById('start-screen'),
+                SHOP: document.getElementById('shop-screen'),
+                LEADERBOARD: document.getElementById('leaderboard-screen'),
+                PAUSED: document.getElementById('pause-screen'),
+                GAMEOVER: document.getElementById('gameover-screen')
+            };
+            const hud = document.getElementById('hud');
+
+            Object.values(screens).forEach(el => { if (el) el.classList.add('hidden'); });
+            if (hud) hud.classList.add('hidden');
+
+            gameState = screenName;
+            const fpsCounter = document.getElementById('fps-counter');
+            if (fpsCounter) fpsCounter.classList.toggle('hidden', screenName !== 'PLAYING');
+
+            if (screenName === 'MENU' && screens.MENU) {
+                PlayerData.updateCoinDisplays();
+                screens.MENU.classList.remove('hidden');
+            } else if (screenName === 'SHOP' && screens.SHOP) {
+                renderShop();
+                screens.SHOP.classList.remove('hidden');
+            } else if (screenName === 'LEADERBOARD' && screens.LEADERBOARD) {
+                renderLeaderboard();
+                screens.LEADERBOARD.classList.remove('hidden');
+            } else if (screenName === 'PLAYING' && hud) {
+                hud.classList.remove('hidden');
+            } else if (screenName === 'PAUSED' && screens.PAUSED) {
+                if (hud) hud.classList.remove('hidden');
+                screens.PAUSED.classList.remove('hidden');
+            } else if (screenName === 'GAMEOVER' && screens.GAMEOVER) {
+                screens.GAMEOVER.classList.remove('hidden');
+            }
+        }
+
+        function clearEntities() {
+            obstacles.forEach(obs => scene.remove(obs.mesh));
+            obstacles = [];
+            coinsList.forEach(c => scene.remove(c.mesh));
+            coinsList = [];
+        }
+
+        function startNewGame() {
+            if (!internetConnected) {
+                checkInternetConnection();
+                return;
+            }
+            // If the previous run ended, settle its pending reward before resetting it.
+            if (gameState === 'GAMEOVER') finalizeRunRewards();
+
+            SoundFX.init();
+            SoundFX.click();
+
+            clearEntities();
+            currentLane = 1;
+            targetX = LANES[currentLane];
+            velocityY = 0;
+            isJumping = false;
+
+            if (playerBall) {
+                playerBall.position.set(0, BALL_RADIUS, 2);
+                playerBall.rotation.set(0, 0, 0);
+            }
+            if (ballShadow) {
+                ballShadow.position.set(0, 0.03, 2);
+                ballShadow.scale.set(1, 1, 1);
+            }
+
+            gameSpeed = 24;
+            score = 0;
+            roundCoins = 0;
+            spawnTimer = 0.5;
+            coinSpawnTimer = 0.3;
+            hasRevivedThisRun = false;
+            hasDoubledThisRun = false;
+            coinsSettledThisRun = false;
+            settledCoinsAmount = 0;
+
+            updateHUD();
+            showScreen('PLAYING');
+        }
+
+        function revivePlayer() {
+            // A revived run keeps all collected coins pending until its final game over.
+            if (gameState !== 'GAMEOVER' || hasRevivedThisRun || hasDoubledThisRun) return;
+
+            // Undo the first game-over payout before continuing the same run.
+            // This prevents the same collected coins from being paid again after the next death.
+            if (coinsSettledThisRun) {
+                PlayerData.coins = Math.max(0, PlayerData.coins - settledCoinsAmount);
+                PlayerData.totalEarnedCoins = Math.max(0, PlayerData.totalEarnedCoins - settledCoinsAmount);
+                settledCoinsAmount = 0;
+                coinsSettledThisRun = false;
+                PlayerData.save();
+            }
+
+            hasRevivedThisRun = true;
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                if (obstacles[i].mesh.position.z > -35) {
+                    scene.remove(obstacles[i].mesh);
+                    obstacles.splice(i, 1);
+                }
+            }
+            velocityY = 0;
+            isJumping = false;
+            if (playerBall) playerBall.position.y = BALL_RADIUS;
+            showToast(t('toastRevived'));
+            showScreen('PLAYING');
+        }
+
+        function finalizeRunRewards() {
+            // عملات الجولة لا تضاف للرصيد حتى يتحقق الخادم من الجولات
+        }
+
+        function triggerGameOver() {
+            // Prevent duplicate collision callbacks from opening/settling the same result twice.
+            if (gameState !== 'PLAYING') return;
+
+            SoundFX.crash();
+            const finalScoreInt = Math.floor(score);
+            if (finalScoreInt > PlayerData.bestScore) {
+                PlayerData.bestScore = finalScoreInt;
+            }
+            // Credit the collected coins now; revivePlayer rolls this payout back before continuing.
+            finalizeRunRewards();
+
+            document.getElementById('final-score').textContent = finalScoreInt;
+            document.getElementById('best-score').textContent = PlayerData.bestScore;
+            document.getElementById('round-coins').textContent = roundCoins;
+
+            const reviveBtn = document.getElementById('btn-ad-revive');
+            const doubleBtn = document.getElementById('btn-ad-double');
+            if (reviveBtn) reviveBtn.classList.toggle('hidden', hasRevivedThisRun || hasDoubledThisRun);
+            if (doubleBtn) doubleBtn.classList.toggle('hidden', hasDoubledThisRun || roundCoins === 0);
+
+            showScreen('GAMEOVER');
+            AdManager.showInterstitialAd();
+        }
+
+        function updateHUD() {
+            const hudScore = document.getElementById('hud-score');
+            const hudCoins = document.getElementById('hud-coins');
+            if (hudScore) hudScore.textContent = Math.floor(score);
+            if (hudCoins) hudCoins.textContent = roundCoins;
+        }
+
+        /**
+         * ============================================================================
+         * 6. المتجر (SKINS SHOP)
+         * ============================================================================
+         */
+        function renderShop() {
+            const grid = document.getElementById('shop-grid');
+            if (!grid) return;
+            PlayerData.updateCoinDisplays();
+            grid.innerHTML = '';
+
+            SKINS.forEach(skin => {
+                const isUnlocked = PlayerData.unlockedSkins.includes(skin.id);
+                const isSelected = PlayerData.selectedSkin === skin.id;
+                const skinName = t('skins')[skin.id];
+                const tierLabel = t('tiers')[skin.tierKey];
+                const adsWatched = Number(PlayerData.skinAdProgress[skin.id]) || 0;
+
+                let statusLabel = `${skin.price} ${createBtcCoinSvg(15)}`;
+                if (isSelected) {
+                    statusLabel = t('equipped');
+                } else if (isUnlocked) {
+                    statusLabel = t('owned');
+                } else if (skin.adsRequired) {
+                    statusLabel = t('adProgress')(adsWatched, skin.adsRequired);
+                }
+
+                const card = document.createElement('div');
+                card.className = `skin-card ${skin.mythic ? 'mythic-card' : ''} ${isSelected ? 'selected' : ''}`;
+                card.innerHTML = `
+                    <div class="skin-preview" style="background: ${skin.css}"></div>
+                    <strong style="font-size: 0.9rem; color: #0f172a;">${skinName}</strong>
+                    <span class="skin-tier-badge ${skin.mythic ? 'mythic-badge' : ''}">${tierLabel}</span>
+                    <span class="skin-price" style="color: ${isSelected ? '#0284c7' : isUnlocked ? '#16a34a' : skin.adsRequired ? '#7c3aed' : '#d97706'}">
+                        ${statusLabel}
+                    </span>
+                `;
+
+                card.addEventListener('click', () => {
+                    SoundFX.click();
+                    if (isUnlocked) {
+                        PlayerData.selectedSkin = skin.id;
+                        PlayerData.save();
+                        applySelectedSkin();
+                        renderShop();
+                        showToast(t('toastSelected')(skinName));
+                    } else if (skin.adsRequired) {
+                        AdManager.showRewardedAd(() => {
+                            const nextCount = (Number(PlayerData.skinAdProgress[skin.id]) || 0) + 1;
+                            PlayerData.skinAdProgress[skin.id] = nextCount;
+                            if (nextCount >= skin.adsRequired) {
+                                PlayerData.unlockedSkins.push(skin.id);
+                                PlayerData.selectedSkin = skin.id;
+                                applySelectedSkin();
+                                SoundFX.coin();
+                                showToast(t('toastBought')(skinName));
+                            } else {
+                                SoundFX.coin();
+                                showToast(t('toastAdStep')(nextCount, skin.adsRequired));
+                            }
+                            PlayerData.save();
+                            renderShop();
+                        });
+                    } else if (PlayerData.coins >= skin.price) {
+                        window.serverBuy(skin.id);
+                        applySelectedSkin();
+                        renderShop();
+                        SoundFX.coin();
+                        showToast(t('toastBought')(skinName));
+                    } else {
+                        showToast(t('toastNoCoins'));
+                    }
+                });
+
+                grid.appendChild(card);
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 7. التحكم (اللمس والكيبورد)
+         * ============================================================================
+         */
+        function moveLeft() {
+            if (gameState !== 'PLAYING') return;
+            if (currentLane > 0) {
+                currentLane--;
+                targetX = LANES[currentLane];
+                SoundFX.swipe();
+            }
+        }
+
+        function moveRight() {
+            if (gameState !== 'PLAYING') return;
+            if (currentLane < 2) {
+                currentLane++;
+                targetX = LANES[currentLane];
+                SoundFX.swipe();
+            }
+        }
+
+        function jump() {
+            if (gameState !== 'PLAYING') return;
+            if (!isJumping) {
+                isJumping = true;
+                velocityY = JUMP_FORCE;
+                SoundFX.jump();
+            }
+        }
+
+        function setupControls() {
+            window.addEventListener('keydown', (e) => {
+                if (gameState !== 'PLAYING') return;
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLeft();
+                else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveRight();
+                else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.code === 'Space') jump();
+            });
+
+            let touchStartX = 0;
+            let touchStartY = 0;
+            const container = document.getElementById('game-container');
+
+            container.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+
+            container.addEventListener('touchend', (e) => {
+                if (gameState !== 'PLAYING' || e.changedTouches.length === 0) return;
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    if (dx > 28) moveRight();
+                    else if (dx < -28) moveLeft();
+                } else {
+                    if (dy < -28) jump();
+                }
+            }, { passive: true });
+        }
+
+        function setupUIEvents() {
+            const bindClick = (id, handler) => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('click', handler);
+            };
+
+            bindClick('offline-retry', () => checkInternetConnection());
+            window.addEventListener('online', () => checkInternetConnection());
+            window.addEventListener('offline', () => setInternetStatus(false));
+            if (internetPollTimer) clearInterval(internetPollTimer);
+            internetPollTimer = setInterval(checkInternetConnection, 10000);
+
+            bindClick('btn-lang-switch', () => {
+                SoundFX.click();
+                applyLanguage(currentLang === 'en' ? 'ar' : 'en');
+            });
+
+            bindClick('btn-start', () => startNewGame());
+            bindClick('btn-play-again', () => startNewGame());
+            bindClick('btn-restart-pause', () => startNewGame());
+
+            bindClick('btn-prizes-soon', () => {
+                showToast(t('toastPrizesSoon'));
+            });
+
+            bindClick('btn-gameover-home', () => {
+                SoundFX.click();
+                finalizeRunRewards();
+                clearEntities();
+                showScreen('MENU');
+            });
+
+            bindClick('btn-open-shop', () => {
+                SoundFX.click();
+                showScreen('SHOP');
+            });
+
+            bindClick('btn-close-shop', () => {
+                SoundFX.click();
+                showScreen('MENU');
+            });
+
+            bindClick('btn-open-leaderboard', () => {
+                SoundFX.click();
+                showScreen('LEADERBOARD');
+            });
+
+            bindClick('btn-gameover-leaderboard', () => {
+                SoundFX.click();
+                finalizeRunRewards();
+                showScreen('LEADERBOARD');
+            });
+
+            bindClick('btn-close-leaderboard', () => {
+                SoundFX.click();
+                showScreen('MENU');
+            });
+
+            bindClick('tab-lb-coins', () => {
+                SoundFX.click();
+                activeLeaderboardTab = 'coins';
+                renderLeaderboard();
+            });
+
+            bindClick('tab-lb-distance', () => {
+                SoundFX.click();
+                activeLeaderboardTab = 'distance';
+                renderLeaderboard();
+            });
+
+            bindClick('btn-save-name', () => {
+                const input = document.getElementById('player-name-input');
+                if (!input) return;
+                const cleanName = input.value.trim();
+                if (cleanName) {
+                    PlayerData.playerName = cleanName;
+                    PlayerData.save();
+                    renderLeaderboard();
+                    SoundFX.click();
+                    showToast(t('toastNameSaved'));
+                }
+            });
+
+            bindClick('btn-pause', () => {
+                if (gameState === 'PLAYING') {
+                    SoundFX.click();
+                    showScreen('PAUSED');
+                }
+            });
+
+            bindClick('btn-resume', () => {
+                if (gameState === 'PAUSED') {
+                    SoundFX.click();
+                    showScreen('PLAYING');
+                }
+            });
+
+            bindClick('btn-mute', () => {
+                SoundFX.muted = !SoundFX.muted;
+                const btn = document.getElementById('btn-mute');
+                if (btn) btn.textContent = SoundFX.muted ? '🔇' : '🔊';
+                if (!SoundFX.muted) SoundFX.click();
+            });
+
+            bindClick('btn-shop-free-coins', () => {
+                SoundFX.click();
+                AdManager.showRewardedAd(() => {
+                    PlayerData.coins += 100;
+                    PlayerData.totalEarnedCoins += 100;
+                    PlayerData.save();
+                    renderShop();
+                    SoundFX.coin();
+                    showToast(t('toastFreeCoins'));
+                });
+            });
+
+            bindClick('btn-ad-revive', () => {
+                if (gameState !== 'GAMEOVER' || hasRevivedThisRun || hasDoubledThisRun) return;
+                SoundFX.click();
+                AdManager.showRewardedAd(() => {
+                    revivePlayer();
+                });
+            });
+
+            bindClick('btn-ad-double', () => {
+                if (gameState !== 'GAMEOVER' || hasDoubledThisRun || roundCoins <= 0) return;
+                SoundFX.click();
+                AdManager.showRewardedAd(() => {
+                    // Doubling closes the revive option and adds only the unpaid extra half.
+                    if (gameState !== 'GAMEOVER' || hasDoubledThisRun) return;
+                    hasDoubledThisRun = true;
+                    roundCoins *= 2;
+                    document.getElementById('round-coins').textContent = roundCoins;
+                    document.getElementById('btn-ad-double').classList.add('hidden');
+                    document.getElementById('btn-ad-revive').classList.add('hidden');
+                    finalizeRunRewards();
+                    SoundFX.coin();
+                    showToast(t('toastDoubled'));
+                });
+            });
+
+            setupControls();
+        }
+
+        /**
+         * ============================================================================
+         * 8. توليد العوائق والعملات وتحديث الحركة
+         * ============================================================================
+         */
+        function spawnObstacleWave() {
+            const count = Math.random() < 0.65 ? 2 : 1;
+            const availableLanes = [0, 1, 2].sort(() => Math.random() - 0.5);
+
+            for (let i = 0; i < count; i++) {
+                const lane = availableLanes[i];
+                const isTall = Math.random() < 0.42;
+                const height = isTall ? 2.55 : 1.25;
+                const width = 2.05;
+                const depth = 1.4;
+                const geo = new THREE.BoxGeometry(width, height, depth);
+                const mat = new THREE.MeshStandardMaterial({
+                    color: isTall ? 0xdc2626 : 0xf97316,
+                    roughness: 0.4
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(LANES[lane], height / 2, -120);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                scene.add(mesh);
+
+                obstacles.push({
+                    mesh,
+                    width,
+                    height,
+                    depth
+                });
+            }
+        }
+
+        function spawnCoinLine() {
+            const lane = Math.floor(Math.random() * 3);
+            const coinGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.16, 18);
+            const coinMat = new THREE.MeshStandardMaterial({
+                color: 0xfacc15,
+                metalness: 0.8,
+                roughness: 0.2,
+                emissive: 0xca8a04,
+                emissiveIntensity: 0.25
+            });
+
+            for (let i = 0; i < 4; i++) {
+                const mesh = new THREE.Mesh(coinGeo, coinMat);
+                mesh.rotation.x = Math.PI / 2;
+                mesh.position.set(LANES[lane], 0.85, -120 - i * 3.5);
+                scene.add(mesh);
+                coinsList.push({ mesh });
+            }
+        }
+
+        function update(dt) {
+            if (gameState !== 'PLAYING' || !playerBall) return;
+
+            gameSpeed = Math.min(48, gameSpeed + dt * 0.5);
+            score += dt * (gameSpeed * 0.65);
+            updateHUD();
+
+            playerBall.position.x += (targetX - playerBall.position.x) * Math.min(1, dt * 14);
+            playerBall.rotation.x -= dt * gameSpeed * 0.9;
+
+            if (isJumping) {
+                playerBall.position.y += velocityY * dt;
+                velocityY += GRAVITY * dt;
+                if (playerBall.position.y <= BALL_RADIUS) {
+                    playerBall.position.y = BALL_RADIUS;
+                    isJumping = false;
+                    velocityY = 0;
+                }
+            }
+
+            if (royalRing && royalRing.visible) {
+                royalRing.position.copy(playerBall.position);
+                royalRing.rotation.z += dt * 2.5;
+            }
+            if (royalCrown && royalCrown.visible) {
+                royalCrown.position.set(playerBall.position.x, playerBall.position.y + BALL_RADIUS * 0.72, playerBall.position.z);
+                royalCrown.rotation.z -= dt * 2;
+            }
+            if (galaxyRing && galaxyRing.visible) {
+                galaxyRing.position.copy(playerBall.position);
+                galaxyRing.rotation.z += dt * 3;
+            }
+
+            if (ballShadow) {
+                ballShadow.position.x = playerBall.position.x;
+                const shadowScale = Math.max(0.45, 1 - (playerBall.position.y - BALL_RADIUS) * 0.16);
+                ballShadow.scale.set(shadowScale, shadowScale, 1);
+            }
+
+            roadSegments.forEach(seg => {
+                seg.position.z += gameSpeed * dt;
+                if (seg.position.z > 14) seg.position.z -= 152;
+            });
+
+            sceneryItems.forEach(item => {
+                item.position.z += gameSpeed * dt;
+                if (item.position.z > 15) item.position.z -= 154;
+            });
+
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnObstacleWave();
+                spawnTimer = Math.max(0.52, 1.18 - (gameSpeed - 24) * 0.028);
+            }
+
+            coinSpawnTimer -= dt;
+            if (coinSpawnTimer <= 0) {
+                spawnCoinLine();
+                coinSpawnTimer = 2.1;
+            }
+
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.mesh.position.z += gameSpeed * dt;
+
+                const dx = Math.abs(playerBall.position.x - obs.mesh.position.x);
+                const dz = Math.abs(playerBall.position.z - obs.mesh.position.z);
+                const playerBottom = playerBall.position.y - BALL_RADIUS;
+
+                if (dx < (obs.width * 0.48 + BALL_RADIUS * 0.75) &&
+                    dz < (obs.depth * 0.48 + BALL_RADIUS * 0.75) &&
+                    playerBottom < obs.height - 0.1) {
+                    triggerGameOver();
+                    return;
+                }
+
+                if (obs.mesh.position.z > 15) {
+                    scene.remove(obs.mesh);
+                    obstacles.splice(i, 1);
+                }
+            }
+
+            for (let i = coinsList.length - 1; i >= 0; i--) {
+                const c = coinsList[i];
+                c.mesh.position.z += gameSpeed * dt;
+                c.mesh.rotation.z += dt * 4;
+
+                const dist = playerBall.position.distanceTo(c.mesh.position);
+                if (dist < BALL_RADIUS + 0.65) {
+                    roundCoins++;
+                    updateHUD();
+                    SoundFX.coin();
+                    scene.remove(c.mesh);
+                    coinsList.splice(i, 1);
+                    continue;
+                }
+
+                if (c.mesh.position.z > 15) {
+                    scene.remove(c.mesh);
+                    coinsList.splice(i, 1);
+                }
+            }
+        }
+
+        function animate(time) {
+            requestAnimationFrame(animate);
+            if (!renderer || !scene || !camera) return;
+            const dt = Math.min((time - lastTime) / 1000, 0.05);
+            lastTime = time;
+            if (internetConnected && gameState === 'PLAYING') {
+                update(dt);
+                updateFpsCounter(time);
+            }
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('game-container');
+            if (!container || !camera || !renderer) return;
+            const width = container.clientWidth || window.innerWidth;
+            const height = container.clientHeight || (window.innerHeight - 60);
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        window.onload = function() {
+            try {
+                hydrateCoinSlots();
+                PlayerData.load();
+                const ready = initThree();
+                setupUIEvents();
+                applyLanguage(currentLang);
+                showScreen('MENU');
+                setInternetStatus(false);
+                checkInternetConnection();
+                if (ready) {
+                    lastTime = performance.now();
+                    requestAnimationFrame(animate);
+                }
+            } catch (err) {
+                console.error('Game initialization error:', err);
+                showToast(t('toastInitErr'));
+            }
+        };
+    </script>
+
+<style>
+  #btn-shop-free-coins, #btn-ad-revive, #btn-ad-double, #banner-ad-slot { display: none !important; }
+  #auth-gate { position: fixed; inset: 0; z-index: 9999; background: #0ea5e9; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 20px; direction: rtl; }
+  #auth-gate input, #auth-gate button { width: 100%; max-width: 320px; padding: 12px; border-radius: 12px; border: 0; font-size: 1rem; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
+  #auth-gate button { background: #fde047; font-weight: 800; }
+</style>
+<div id="auth-gate">
+  <h2>تسجيل الدخول</h2>
+  <input id="a-email" type="email" placeholder="البريد الإلكتروني" dir="ltr">
+  <input id="a-pass" type="password" placeholder="كلمة المرور" dir="ltr">
+  <button id="a-in">دخول</button>
+  <button id="a-up">إنشاء حساب</button>
+  <button id="a-google">الدخول بحساب Google</button>
+  <button id="a-reset">نسيت كلمة المرور</button>
+  <p id="a-msg"></p>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+(function () {
+  // انسخ القيم من Firebase الاختباري: Project settings > Your apps > Web
+  const firebaseConfig = {
+    apiKey: "AIzaSyC4Th3eta6edgwlgAAwvkFxlCteI__tq5M",
+    authDomain: "ball-to-coin-btc-3d-test.firebaseapp.com",
+    projectId: "ball-to-coin-btc-3d-test"
+  };
+  const API = "https://ball-to-coin-btc-3d-test-api.motazfaysel5.workers.dev";
+  const $ = (id) => document.getElementById(id);
+  const msg = (t) => { $('a-msg').textContent = t; };
+  let auth;
+  try { firebase.initializeApp(firebaseConfig); auth = firebase.auth(); }
+  catch (e) { msg('تعذر تشغيل تسجيل الدخول'); return; }
+
+  async function api(path, body) {
+    const res = await fetch(API + path, {
+      method: body ? 'POST' : 'GET',
+      headers: { Authorization: 'Bearer ' + await auth.currentUser.getIdToken(), 'Content-Type': 'application/json' },
+      body: body && JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    return data;
+  }
+  function apply(data) {
+    PlayerData.coins = data.balance;
+    PlayerData.unlockedSkins = data.skins;
+    if (!data.skins.includes(PlayerData.selectedSkin)) PlayerData.selectedSkin = 'classic';
+    PlayerData.save();
+    renderShop();
+  }
+  let buying = false;
+  window.serverBuy = async (skinId) => {
+    if (buying) return;
+    buying = true;
+    try {
+      apply(await api('/v1/shop/buy', { skinId, idempotencyKey: crypto.randomUUID() }));
+      PlayerData.selectedSkin = skinId;
+      PlayerData.save();
+      renderShop();
+    } catch (e) { showToast('فشل الشراء: ' + e.message); }
+    buying = false;
+  };
+
+  const run = (fn) => async () => {
+    msg('...');
+    try { await fn($('a-email').value.trim(), $('a-pass').value); }
+    catch (e) { msg('تعذرت العملية: ' + (e.code || e.message)); }
+  };
+  $('a-in').onclick = run((m, p) => auth.signInWithEmailAndPassword(m, p));
+  $('a-up').onclick = run((m, p) => auth.createUserWithEmailAndPassword(m, p));
+  $('a-google').onclick = run(() => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()));
+  $('a-reset').onclick = run(async (m) => { await auth.sendPasswordResetEmail(m); msg('إذا كان البريد مسجلاً ستصلك رسالة'); });
+
+  auth.onAuthStateChanged(async (user) => {
+    if (!user) { $('auth-gate').style.display = 'flex'; return; }
+    msg('جارٍ تحميل حسابك...');
+    try {
+      apply(await api('/v1/profile'));
+      $('auth-gate').style.display = 'none';
+      msg('');
+    } catch (e) { msg('تعذر الاتصال بالخادم: ' + e.message + ' (أعد تحميل الصفحة)'); }
+  });
+})();
+</script>
+</body>
+</html>
