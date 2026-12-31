@@ -2304,6 +2304,7 @@
     </script>
 
 <style>
+  #game-container, .overlay-screen { height: 100% !important; }
   #btn-shop-free-coins, #btn-ad-revive, #btn-ad-double, #banner-ad-slot { display: none !important; }
   #auth-gate { position: fixed; inset: 0; z-index: 9999; background: #0ea5e9; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 20px; direction: rtl; }
   #auth-gate input, #auth-gate button { width: 100%; max-width: 320px; padding: 12px; border-radius: 12px; border: 0; font-size: 1rem; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
@@ -2325,7 +2326,7 @@
 (function () {
   // انسخ القيم من Firebase الاختباري: Project settings > Your apps > Web
   const firebaseConfig = {
-    apiKey: "AIzaSyC4Th3eta6edgwlgAAwvkFxlCteI__tq5M",
+    apiKey: "PUT_TEST_WEB_API_KEY",
     authDomain: "ball-to-coin-btc-3d-test.firebaseapp.com",
     projectId: "ball-to-coin-btc-3d-test"
   };
@@ -2353,6 +2354,36 @@
     PlayerData.save();
     renderShop();
   }
+  // عملات الجولات: الخادم يسجل البداية والنهاية
+  let chain = Promise.resolve(), runId = null;
+  const oldStart = window.startNewGame;
+  const settle = (coins) => {
+    chain = chain.then(async () => {
+      const id = runId;
+      runId = null;
+      if (!id || coins <= 0) return;
+      apply(await api('/v1/run/finish', { runId: id, coins }));
+    }).catch((e) => showToast('لم تُحفظ العملات: ' + e.message));
+  };
+  window.finalizeRunRewards = () => {
+    if (coinsSettledThisRun) return;
+    coinsSettledThisRun = true;
+    settle(roundCoins);
+  };
+  window.startNewGame = () => {
+    if (!internetConnected) return oldStart();
+    if (!coinsSettledThisRun && roundCoins > 0) window.finalizeRunRewards();
+    oldStart();
+    chain = chain.then(async () => { runId = (await api('/v1/run/start', {})).runId; })
+      .catch(() => showToast('لن تُحفظ عملات هذه الجولة'));
+  };
+
+  const out = document.createElement('button');
+  out.className = 'btn btn-secondary';
+  out.textContent = 'تسجيل الخروج';
+  out.onclick = async () => { await auth.signOut(); location.reload(); };
+  $('btn-start').parentNode.appendChild(out);
+
   let buying = false;
   window.serverBuy = async (skinId) => {
     if (buying) return;
